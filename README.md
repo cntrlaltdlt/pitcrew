@@ -4,7 +4,7 @@
 
 Pitcrew is a toolkit that helps student teams put together working AI agents quickly, starting with hackathons. You start from a template, add tools, debug with step-by-step traces, and deploy a public demo endpoint on AWS with one command.
 
-Website: https://cntrlaltdtlt.github.io/pitcrew/
+Website: https://cntrlaltdlt.github.io/pitcrew/
 
 > **Status:** early development. The CLI and templates are being built now. Commands below show the planned interface and may change.
 
