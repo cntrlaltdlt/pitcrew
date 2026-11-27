@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitcrew</title>
+<meta name="description" content="Pitcrew is a toolkit for building, tracing and deploying AI agents, starting with hackathon teams.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: serious developer infrastructure, calm and exact
+   IDEA the product's own trace console: what the agent did, step by step, with timings and cost
+   PICTURE a full-width, clickable trace view of one agent run (runs list, waterfall, step detail)
+   COLOUR white / deep night ground, ink, slate for model calls, one red accent for selection and actions
+   TYPE Source Serif 4 headlines + Inter text, JetBrains Mono only inside code and the console
+   LAYOUT nav; headline and intro across the top; product console full width beneath; phone: title, console (waterfall only), buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8edf0);--mute:light-dark(#596067,#9badb7);--line:light-dark(#e2e6e9,#22333b);--panel:light-dark(#eef3f6,#15232a);--card:light-dark(#ffffff,#132027);--red:light-dark(#e3120b,#ff5249);--slate:light-dark(#2e6f8e,#6cb2d4);--tool:light-dark(#8b9aa3,#5f7783);--ok:light-dark(#1f7a4d,#5fcf93)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.06}
+h1{font-size:clamp(38px,5.2vw,60px)}
+h2{font-size:clamp(30px,3.6vw,42px)}
+h3{font-size:17px;font-weight:600;line-height:1.3}
+p{margin:0}
+.band{padding-block:clamp(44px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.mono,code,pre{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+pre,.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere}
+.sub{color:var(--mute);font-size:17px;max-width:62ch;margin-top:14px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;padding:12px max(5vw,16px);max-width:calc(1240px + 10vw)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;text-decoration:none;margin-right:auto}
+.logo i{width:22px;height:22px;background:var(--red);border-radius:4px;display:block;position:relative}
+.logo i::after{content:"";position:absolute;inset:6px 5px 6px 5px;border:2px solid #fff;border-radius:2px;border-left-width:6px}
+nav a.l{text-decoration:none;color:var(--mute);font-size:15px;padding:8px 0}
+nav a.l:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:7px;font-weight:500;font-size:15px;text-decoration:none;border:1px solid transparent;white-space:nowrap}
+.btn.p{background:var(--ink);color:var(--bg)}
+.btn.p:hover{opacity:.88}
+.btn.s{border-color:var(--line);background:var(--card)}
+.btn.s:hover{border-color:var(--mute)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.hero{padding-bottom:0}
+.head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 56px;align-items:end}
+.head .sub{margin-top:0}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-bottom:20px}
+.status b{width:8px;height:8px;border-radius:50%;background:var(--ok);display:block}
+.app{margin-top:44px;border:1px solid var(--line);border-radius:12px 12px 0 0;border-bottom:0;background:var(--card);overflow:hidden;box-shadow:0 -1px 0 var(--line),0 30px 60px -40px rgba(16,25,30,.35)}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute);flex-wrap:wrap}
+.bar .dots{display:flex;gap:6px}
+.bar .dots span{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.bar strong{color:var(--ink);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+.pill.ok{color:var(--ok)}
+.bar .meta{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+.bar .meta span{white-space:nowrap}
+.cols{display:grid;grid-template-columns:220px minmax(0,1fr) 290px;min-height:400px}
+.runs{border-right:1px solid var(--line);padding:10px 0;font-size:13.5px}
+.runs h4,.det h4{margin:0;padding:6px 16px 10px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.run{padding:9px 16px;border-left:2px solid transparent;display:grid;gap:2px}
+.run.on{background:var(--panel);border-left-color:var(--red)}
+.run span{color:var(--mute);font-size:12.5px;display:flex;gap:8px}
+.run em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf{padding:12px 18px 16px;font-size:13px}
+.axis,.row{display:grid;grid-template-columns:170px minmax(0,1fr) 56px;align-items:center;gap:12px}
+.axis{color:var(--mute);font-size:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ticks{position:relative;height:16px}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}
+.ticks span:last-child{transform:translateX(-100%)}
+.row{width:100%;padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}
+.row:hover{background:var(--panel)}
+.row.on{background:var(--panel);box-shadow:inset 2px 0 0 var(--red)}
+.row .n{font-family:"JetBrains Mono",monospace;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px}
+.row .n i{font-style:normal;color:var(--mute)}
+.track{position:relative;height:14px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/6.5 - 1px),var(--line) calc(100%/6.5 - 1px) calc(100%/6.5))}
+.track b{position:absolute;top:2px;bottom:2px;border-radius:3px;min-width:3px}
+.k-llm b{background:var(--slate)}.k-tool b{background:var(--tool)}.k-eval b{background:transparent;border:1.5px solid var(--ok)}.k-run b{background:var(--ink);opacity:.18}
+.row .ms{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:var(--mute);font-size:12.5px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:12px;height:8px;border-radius:2px;display:block}
+.det{border-left:1px solid var(--line);padding:10px 0;font-size:13.5px}
+.det dl{margin:0;padding:0 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px}
+.det dt{color:var(--mute)}
+.det dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.det pre{margin:12px 16px 0;padding:10px 12px;background:var(--panel);border-radius:6px;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.det .lbl{padding:14px 16px 0;color:var(--mute);font-size:12.5px;font-weight:600}
+.sample{font-size:13px;color:var(--mute);padding:10px 0 0;text-align:right}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:36px}
+.three div{border-top:1px solid var(--ink);padding-top:16px}
+.three p{color:var(--mute);margin-top:8px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:start}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:22px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:14px;counter-increment:s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--mute)}
+.steps p{color:var(--mute);margin-top:4px}
+.term{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.term header{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.term button{margin-left:auto;min-height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13px Inter,sans-serif;cursor:pointer}
+.term button:hover{border-color:var(--mute)}
+.term pre{margin:0;padding:18px;font-size:13.5px;line-height:1.75}
+.term .c{color:var(--mute)}.term .g{color:var(--ok)}.term .d{color:var(--red)}
+.note{font-size:13.5px;color:var(--mute);margin-top:10px}
+.alt{background:var(--panel)}
+.feat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:36px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.feat div{padding:22px 22px 24px 0}
+.feat div+div{padding-left:22px;border-left:1px solid var(--line)}
+.feat p{color:var(--mute);margin-top:8px;font-size:15px}
+.arch{display:grid;grid-template-columns:minmax(0,.8fr) 40px minmax(0,1fr) 40px minmax(0,1.2fr);align-items:center;margin-top:36px}
+.node{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:16px}
+.node h3{font-size:15px}
+.node p{color:var(--mute);font-size:13.5px;margin-top:4px}
+.node.hot{border-color:var(--ink);box-shadow:inset 0 3px 0 var(--red)}
+.arr{height:1px;background:var(--mute);position:relative;margin:0 4px}
+.arr::after{content:"";position:absolute;right:-1px;top:-4px;border:4.5px solid transparent;border-left:7px solid var(--mute);border-right:0}
+.svc{display:grid;gap:8px}
+.svc .node{padding:11px 14px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.svc .node p{margin:0;text-align:right}
+table{width:100%;border-collapse:collapse;margin-top:28px;font-size:15px}
+th,td{text-align:left;padding:14px 12px 14px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500;border-bottom-color:var(--ink)}
+td:first-child{font-weight:600;white-space:nowrap}
+td:nth-child(2){color:var(--mute)}
+.tg{display:flex;flex-wrap:wrap;gap:6px}
+.tg span{font:12.5px "JetBrains Mono",monospace;padding:2px 8px;border-radius:4px;background:var(--panel);white-space:nowrap}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:36px;border-top:1px solid var(--line)}
+.road div{padding:20px 24px 0 0}
+.road div+div{padding-left:24px;border-left:1px solid var(--line)}
+.road h3{display:flex;align-items:center;gap:10px}
+.road h3 b{font-size:12.5px;font-weight:500;color:var(--mute)}
+.road .now{box-shadow:inset 0 2px 0 var(--red)}
+.road ul{margin:12px 0 0;padding-left:18px;color:var(--mute)}
+.road li{margin-bottom:6px}
+.end{background:#10191e;color:#e8edf0}
+.end .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+.end p{color:#a9bac3;margin-top:14px;max-width:56ch}
+.contact{border:1px solid #2a3b44;border-radius:10px;padding:22px;display:grid;gap:10px}
+.contact small{color:#8fa3ad;font-size:13.5px}
+.contact a.m{font-weight:600;color:#fff;overflow-wrap:anywhere;font-size:17px}
+.end .btn.p{background:#fff;color:#10191e;justify-self:start}
+footer{background:#10191e;color:#8fa3ad;font-size:13.5px;padding:20px max(5vw,16px) 30px;border-top:1px solid #22333b}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr) 270px}.runs{display:none}}
+@media(max-width:860px){.head,.split,.end .wrap{grid-template-columns:minmax(0,1fr)}.feat{grid-template-columns:repeat(2,minmax(0,1fr))}.feat div:nth-child(3){padding-left:0;border-left:0}.feat div:nth-child(n+3){border-top:1px solid var(--line)}.arch{grid-template-columns:minmax(0,1fr);gap:0}.arr{width:1px;height:26px;margin:4px auto}.arr::after{right:-4px;top:auto;bottom:-1px;border:4.5px solid transparent;border-top:7px solid var(--mute);border-bottom:0}}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}.det{border-left:0;border-top:1px solid var(--line)}.bar .meta{margin-left:0;width:100%}}
+@media(max-width:600px){nav a.l{display:none}.three,.feat,.road{grid-template-columns:minmax(0,1fr)}.feat div,.feat div+div{padding:18px 0;border-left:0}.feat div+div{border-top:1px solid var(--line)}.road div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}.axis,.row{grid-template-columns:118px minmax(0,1fr) 44px;gap:8px}.row .n i{display:none}.ticks span:nth-child(even){display:none}.wf{padding:10px 12px 14px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:0;white-space:normal}}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main"><div class="wrap">
+  <a class="logo" href="#top"><i aria-hidden="true"></i>Pitcrew</a>
+  <a class="l" href="#how">How it works</a>
+  <a class="l" href="#architecture">Architecture</a>
+  <a class="l" href="#templates">Templates</a>
+  <a class="l" href="#roadmap">Roadmap</a>
+  <a class="btn p sm" href="#contact">Request access</a>
+</div></nav>
+
+<section class="band hero" id="top">
+  <div class="wrap">
+    <div class="status"><b></b>In development: private preview for student teams</div>
+    <div class="head">
+      <h1>Build AI agents you can trace, test and ship in a weekend.</h1>
+      <div>
+        <p class="sub">Pitcrew gives student teams ready-made agent templates, tool integrations, step-by-step tracing and one-command deployment on AWS. You skip the setup and spend the hackathon on the idea.</p>
+        <div class="cta">
+          <a class="btn p" href="#contact">Request early access</a>
+          <a class="btn s" href="#how">How it works</a>
+        </div>
+      </div>
+    </div>
+    <div class="app" aria-label="Product preview: the Pitcrew trace view of one agent run">
+      <div class="bar">
+        <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <strong>study-buddy</strong><span>Run 2481</span><span class="pill ok">● Completed</span>
+        <span class="meta mono" id="totals"></span>
+      </div>
+      <div class="cols">
+        <div class="runs">
+          <h4>Recent runs</h4>
+          <div id="runs"></div>
+        </div>
+        <div class="wf">
+          <div class="axis"><span>Step</span><div class="ticks" id="ticks"></div><span style="text-align:right">Time</span></div>
+          <div id="steps"></div>
+          <div class="legend"><span><i style="background:var(--slate)"></i>Model call</span><span><i style="background:var(--tool)"></i>Tool call</span><span><i style="border:1.5px solid var(--ok)"></i>Evaluation</span></div>
+        </div>
+        <div class="det" id="det" aria-live="polite"></div>
+      </div>
+    </div>
+    <p class="sample">Product preview with a sample run. Click a step to inspect it.</p>
+  </div>
+</section>
+
+<section class="band alt" id="why">
+  <div class="wrap">
+    <h2>Hackathon teams lose their first hours to setup</h2>
+    <p class="sub">Most agent projects stall on plumbing rather than ideas. Pitcrew is built to fix the three failures we see most often.</p>
+    <div class="three">
+      <div><h3>Wiring takes half the event</h3><p>Choosing a model, managing keys, defining tool schemas and setting up retrieval can take most of the first night. Pitcrew templates come with all of this already wired together and tested.</p></div>
+      <div><h3>Demos fail on stage</h3><p>Expired keys, rate limits and venue Wi-Fi break live demos. Pitcrew deploys every agent to a stable public endpoint with health checks and a fallback model.</p></div>
+      <div><h3>Nobody can see the reasoning</h3><p>An agent's real work happens in its tool calls and retries. Pitcrew records every step with timing, token use and cost, so teams can debug quickly and explain their agent to the judges.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap split">
+    <div>
+      <h2>From template to public demo in four commands</h2>
+      <ol class="steps">
+        <li><div><h3>Start from a template</h3><p>Six starter agents cover the projects student teams build most often. Each one is plain, readable code that you own.</p></div></li>
+        <li><div><h3>Add tools</h3><p>Web search, sandboxed code execution, retrieval, GitHub and Discord. Each tool installs with its schema, credentials and permissions set up.</p></div></li>
+        <li><div><h3>Develop with tracing</h3><p>A local playground records every model and tool call, so you can see exactly where a run goes wrong and how much it costs.</p></div></li>
+        <li><div><h3>Deploy</h3><p>One command packages the agent for AWS Lambda and gives you a public HTTPS endpoint and a shareable demo page.</p></div></li>
+      </ol>
+    </div>
+    <div>
+      <div class="term">
+        <header><span>Terminal</span><button type="button" id="copy">Copy commands</button></header>
+<pre><code id="cmds"><span class="c"># scaffold an agent from a template</span>
+<span class="d">$</span> pitcrew new study-buddy --template docs-qa
+
+<span class="c"># add capabilities</span>
+<span class="d">$</span> pitcrew add tool web-search
+<span class="d">$</span> pitcrew add tool code-exec
+
+<span class="c"># local playground with tracing on :4141</span>
+<span class="d">$</span> pitcrew dev
+
+<span class="c"># deploy to AWS (Lambda + API Gateway)</span>
+<span class="d">$</span> pitcrew deploy
+<span class="g">✓ Deployed study-buddy · health check passed</span></code></pre>
+      </div>
+      <p class="note">This is the planned CLI. Commands may change before the first public release.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>What a team gets</h2>
+    <div class="feat">
+      <div><h3>Templates</h3><p>Working agents for retrieval, research, chat bots, code review, data analysis and multi-agent planning.</p></div>
+      <div><h3>Tool integrations</h3><p>Typed tool definitions with scoped credentials, timeouts and retries already set up.</p></div>
+      <div><h3>Tracing and evals</h3><p>A step-by-step view of each run, with token use, latency, cost and basic quality checks.</p></div>
+      <div><h3>Deployment</h3><p>Serverless hosting on AWS with health checks, a fallback model and a public demo endpoint.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="architecture">
+  <div class="wrap">
+    <h2>Architecture</h2>
+    <p class="sub">Deployed agents run on managed, serverless AWS services that scale to zero, so a demo can stay online after the event for close to nothing.</p>
+    <div class="arch" role="img" aria-label="Requests go from the user through API Gateway to the agent loop on Lambda, which calls Bedrock, tools, DynamoDB, S3 and CloudWatch.">
+      <div class="node"><h3>User or demo page</h3><p>Web, Discord, Slack or any HTTP client</p></div>
+      <div class="arr"></div>
+      <div class="node hot"><h3>Agent runtime</h3><p>API Gateway → AWS Lambda running the agent loop: plan, call tools, check, respond</p></div>
+      <div class="arr"></div>
+      <div class="svc" id="svc"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="templates">
+  <div class="wrap">
+    <h2>Starter templates</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Template</th><th>What it does</th><th>Tools</th></tr></thead>
+        <tbody id="tpl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="roadmap">
+  <div class="wrap">
+    <h2>Roadmap</h2>
+    <div class="road">
+      <div class="now"><h3>Now <b>In progress</b></h3><ul><li>CLI prototype</li><li>Docs Q&amp;A, research and Discord bot templates</li><li>Local trace viewer</li></ul></div>
+      <div><h3>Next</h3><ul><li>One-command deployment to AWS</li><li>Remaining three templates</li><li>Shared projects for teams of up to four</li></ul></div>
+      <div><h3>Later</h3><ul><li>Evaluation suites for each template</li><li>Replayable traces for judges</li><li>Workshops with university tech societies</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band end" id="contact">
+  <div class="wrap">
+    <div>
+      <h2>Building an agent at your next hackathon?</h2>
+      <p>Pitcrew is being built in London by a computer science student. We're looking for student teams to try early builds and tell us what's missing. Early testers get new templates first and help decide what comes next.</p>
+    </div>
+    <div class="contact">
+      <small>Request early access or get in touch</small>
+      <a class="m" href="mailto:anantjain985@gmail.com">anantjain985@gmail.com</a>
+      <a class="btn p" href="mailto:anantjain985@gmail.com?subject=Pitcrew%20early%20access">Email us</a>
+    </div>
+  </div>
+</section>
+<footer><div class="wrap"><span>© 2026 Pitcrew · London, UK</span><span>An independent project, not affiliated with any university or hackathon.</span></div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TOTAL=6.4;
+const STEPS=[
+ {n:"run",t:"agent",k:"run",s:0,d:6.4,tok:3912,cost:.0112,inp:'"Summarise lecture 7 on dynamic programming and give me two practice questions with solutions."',out:"Completed · 3 tool calls · 1 eval passed"},
+ {n:"plan",t:"llm",k:"llm",s:0.02,d:1.08,tok:812,cost:.0019,model:"bedrock / claude-sonnet",inp:"system + user prompt (612 tokens)",out:"plan: retrieve lecture 7 → search for canonical examples → verify solutions in Python → answer"},
+ {n:"retrieve",t:"tool",k:"tool",s:1.12,d:0.38,tok:0,cost:.0001,inp:'query: "lecture 7 dynamic programming", k=6',out:"6 chunks from lecture-07.pdf (pages 3–11)"},
+ {n:"web_search",t:"tool",k:"tool",s:1.52,d:1.36,tok:0,cost:.0005,inp:'query: "dynamic programming practice problems edit distance coin change"',out:"5 results · 2 pages fetched"},
+ {n:"code_exec",t:"tool",k:"tool",s:2.92,d:0.86,tok:0,cost:.0002,inp:"python: coin_change([1,5,11], 15) and edit_distance('kitten','sitting')",out:"3, 3 · both solutions verified"},
+ {n:"reflect",t:"llm",k:"llm",s:3.80,d:0.78,tok:694,cost:.0016,model:"bedrock / claude-sonnet",inp:"tool results + plan",out:"all claims grounded in retrieved notes; proceed to answer"},
+ {n:"groundedness",t:"eval",k:"eval",s:4.60,d:0.26,tok:0,cost:0,inp:"answer draft vs. 6 retrieved chunks",out:"pass · 0.94"},
+ {n:"answer",t:"llm",k:"llm",s:4.88,d:1.50,tok:2406,cost:.0069,model:"bedrock / claude-sonnet",inp:"plan + verified results",out:"Summary (180 words) + 2 practice questions with worked solutions"}
+];
+const RUNS=[["#2481","Summarise lecture 7 on DP","6.4s",1],["#2480","Compare Dijkstra and A*","4.1s"],["#2479","Explain the master theorem","3.7s"],["#2478","Quiz me on SQL joins","5.2s"],["#2477","Find bugs in my merge sort","7.9s"]];
+const tot=STEPS[0];
+document.getElementById('totals').innerHTML=`<span>${tot.d.toFixed(1)} s</span><span>${tot.tok.toLocaleString('en-GB')} tokens</span><span>$${tot.cost.toFixed(4)}</span>`;
+document.getElementById('runs').innerHTML=RUNS.map(r=>`<div class="run${r[3]?' on':''}"><em>${esc(r[1])}</em><span><b style="font-weight:500">${esc(r[0])}</b>${esc(r[2])}</span></div>`).join('');
+document.getElementById('ticks').innerHTML=[0,1,2,3,4,5,6].map(x=>`<span style="left:${x/TOTAL*100}%">${x}s</span>`).join('');
+let sel=3;
+const render=()=>{
+  document.getElementById('steps').innerHTML=STEPS.map((s,i)=>`<button type="button" class="row k-${s.k}${i===sel?' on':''}" data-i="${i}" aria-pressed="${i===sel}"><span class="n">${i?'<i>└ </i>':''}${esc(s.n)}</span><span class="track"><b style="left:${s.s/TOTAL*100}%;width:${s.d/TOTAL*100}%"></b></span><span class="ms">${s.d<1?Math.round(s.d*1000)+' ms':s.d.toFixed(2)+' s'}</span></button>`).join('');
+  const s=STEPS[sel];
+  const rows=[["Type",s.t],s.model?["Model",s.model]:null,["Start",s.s.toFixed(2)+" s"],["Duration",s.d<1?Math.round(s.d*1000)+" ms":s.d.toFixed(2)+" s"],["Tokens",s.tok?s.tok.toLocaleString('en-GB'):"—"],["Cost",s.cost?"$"+s.cost.toFixed(4):"—"],["Retries","0"]].filter(Boolean);
+  document.getElementById('det').innerHTML=`<h4>Step detail · ${esc(s.n)}</h4><dl>${rows.map(r=>`<dt>${esc(r[0])}</dt><dd class="mono">${esc(r[1])}</dd>`).join('')}</dl><div class="lbl">Input</div><pre>${esc(s.inp)}</pre><div class="lbl">Output</div><pre>${esc(s.out)}</pre>`;
+};
+document.getElementById('steps').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;sel=+b.dataset.i;render();});
+render();
+
+const SVC=[["Amazon Bedrock","models"],["Tool sandbox","search, code, APIs"],["Amazon DynamoDB","memory and state"],["Amazon S3","documents and vectors"],["Amazon CloudWatch","traces and metrics"]];
+document.getElementById('svc').innerHTML=SVC.map(s=>`<div class="node"><h3>${esc(s[0])}</h3><p>${esc(s[1])}</p></div>`).join('');
+
+const T=[
+ ["Docs Q&A","Answers questions about lecture notes, PDFs or project docs, citing the source of each answer.",["retrieval","file-upload","citations"]],
+ ["Research agent","Searches the web, reads pages and writes a sourced brief.",["web-search","browse","summarise"]],
+ ["Team bot","Lives in a Discord or Slack server; answers questions, tracks tasks and runs commands.",["discord","slack","memory"]],
+ ["Code reviewer","Reads a GitHub pull request, runs the tests and posts review comments.",["github","code-exec","diff"]],
+ ["Data analyst","Turns a CSV into answers and charts by writing and running Python.",["code-exec","charts","csv"]],
+ ["Multi-agent planner","A planner assigns tasks to specialist agents and checks their output.",["handoff","orchestrate","evals"]]
+];
+document.getElementById('tpl').innerHTML=T.map(t=>`<tr><td>${esc(t[0])}</td><td>${esc(t[1])}</td><td><div class="tg">${t[2].map(x=>`<span>${esc(x)}</span>`).join('')}</div></td></tr>`).join('');
+
+const btn=document.getElementById('copy');
+btn.addEventListener('click',()=>{
+  const txt=document.getElementById('cmds').innerText.split('\n').filter(l=>l.startsWith('$')).map(l=>l.slice(2)).join('\n');
+  navigator.clipboard.writeText(txt).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy commands',1600)}).catch(()=>{btn.textContent='Select to copy'});
+});
+}
+</script>
+</body>
+</html>
